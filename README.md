@@ -37,8 +37,8 @@ in desktop Chrome — it plays fully offline. `main.ts` hands the entry in:
 it copies `game/` and `screenshots/` to `/output` (or `MAKEFUN_OUTPUT_DIR`)
 and writes `dossier.json`.
 
-![make.fun](https://make.fun/badge/best-fishing-game-20261213-1200.svg)
-![rank](https://make.fun/badge/best-fishing-game-20261213-1200/garapan-airdrop/lanterntide-fishing/rank.svg)
-![reward](https://make.fun/badge/best-fishing-game-20261213-1200/garapan-airdrop/lanterntide-fishing/reward.svg)
+[![make.fun · best-fishing-game-20261213-1200](https://make.fun/badge/best-fishing-game-20261213-1200.svg)](https://make.fun/bounty/best-fishing-game-20261213-1200?utm_source=github&utm_medium=readme&utm_campaign=best-fishing-game-20261213-1200)
+[![rank](https://make.fun/badge/best-fishing-game-20261213-1200/garapan-airdrop/lanterntide-fishing/rank.svg)](https://make.fun/bounty/best-fishing-game-20261213-1200/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=best-fishing-game-20261213-1200)
+[![reward](https://make.fun/badge/best-fishing-game-20261213-1200/garapan-airdrop/lanterntide-fishing/reward.svg)](https://make.fun/bounty/best-fishing-game-20261213-1200?utm_source=github&utm_medium=readme&utm_campaign=best-fishing-game-20261213-1200)
 
 Bounty: https://make.fun/bounty/best-fishing-game-20261213-1200?ref=jjqnkn84
