@@ -1,28 +1,36 @@
-// Lanterntide: One Quiet Cast — make.fun entry hand-in program (Node standard library only).
-// Copies this repository's game/ and screenshots/ to /output (or MAKEFUN_OUTPUT_DIR outside
-// the grader) and writes dossier.json with the vendored buildDossier, as the kit starter does.
-// The output directory itself is never removed or recreated: only its contents are cleared,
-// so a mounted /output keeps working.
+// Lanterntide — hand-in program (Node 22, standard library only).
+// Copies this repository's game/ and screenshots/ into the output directory
+// (/output in the grader, MAKEFUN_OUTPUT_DIR elsewhere) and writes
+// dossier.json there with the vendored make.fun library, so the dossier the
+// judge reads is exactly the one the scorer rebuilds from the same files.
+
 import { cpSync, existsSync, mkdirSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { buildDossier, DossierError, type DossierCaps } from './vendor/makefun-game.ts';
 
-const here = fileURLToPath(new URL('.', import.meta.url));
-const out = process.env.MAKEFUN_OUTPUT_DIR ?? '/output';
+const repoRoot = fileURLToPath(new URL('.', import.meta.url));
+const outputDir = process.env.MAKEFUN_OUTPUT_DIR ?? '/output';
 
-mkdirSync(out, { recursive: true });
-for (const entry of readdirSync(out)) {
-  rmSync(join(out, entry), { recursive: true, force: true });
-}
-cpSync(join(here, 'game'), join(out, 'game'), { recursive: true });
-mkdirSync(join(out, 'screenshots'), { recursive: true });
-if (existsSync(join(here, 'screenshots'))) {
-  cpSync(join(here, 'screenshots'), join(out, 'screenshots'), { recursive: true });
+// The output directory itself is the grader's; empty its contents rather
+// than removing and recreating it, so a second run writes the same bytes.
+if (existsSync(outputDir)) {
+  for (const entry of readdirSync(outputDir)) {
+    rmSync(join(outputDir, entry), { recursive: true, force: true });
+  }
+} else {
+  mkdirSync(outputDir, { recursive: true });
 }
 
-// Scorer caps from the kit starter: dossier text budget, at most 4 screenshots of
-// 256 KiB each, and the game/ tree limits.
+cpSync(join(repoRoot, 'game'), join(outputDir, 'game'), { recursive: true });
+if (existsSync(join(repoRoot, 'screenshots'))) {
+  cpSync(join(repoRoot, 'screenshots'), join(outputDir, 'screenshots'), { recursive: true });
+} else {
+  mkdirSync(join(outputDir, 'screenshots'), { recursive: true });
+}
+
+// The scorer's caps: only text_max_bytes shapes the dossier bytes; the rest
+// make this program refuse exactly what the gate would refuse.
 const caps: DossierCaps = {
   text_max_bytes: 163840,
   screenshots: { max: 4, max_bytes: 262144 },
@@ -30,11 +38,16 @@ const caps: DossierCaps = {
   game_max_bytes: 50331648,
   game_path_max_bytes: 1000,
 };
+
 try {
-  writeFileSync(join(out, 'dossier.json'), buildDossier(out, caps));
-  console.log('Lanterntide: game/, screenshots/ and dossier.json written to', out);
+  const dossier = buildDossier(outputDir, caps);
+  writeFileSync(join(outputDir, 'dossier.json'), dossier);
+  const shots = existsSync(join(outputDir, 'screenshots'))
+    ? readdirSync(join(outputDir, 'screenshots')).filter((n) => !n.startsWith('.')).length
+    : 0;
+  console.log(`Lanterntide handed in: game/ + ${shots} screenshots + dossier.json (${dossier.length} bytes) -> ${outputDir}`);
 } catch (err) {
   if (!(err instanceof DossierError)) throw err;
-  console.error('main.ts: no dossier.json written:', err.message);
+  console.error(`main.ts: no dossier.json written: ${err.message}`);
   process.exitCode = 1;
 }

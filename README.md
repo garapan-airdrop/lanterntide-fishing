@@ -1,44 +1,62 @@
-# Lanterntide: One Quiet Cast
+# Lanterntide — One Quiet Cast
 
-A dusk fishing game on a lantern-lit lake. You have one evening — 18:00 to
-midnight — to land **500 coins** of catch before the clock strikes twelve.
-The sky melts from ember dusk to deep night, the weather turns, and the
-rarest fish only rise after dark, in the circle of your lantern light.
+[![make.fun](https://make.fun/badge/best-fishing-game-20261213-1200.svg)](https://make.fun/bounty/best-fishing-game-20261213-1200?ref=jjqnkn84)
+[![rank](https://make.fun/badge/best-fishing-game-20261213-1200/garapan-airdrop/lanterntide-fishing/rank.svg)](https://make.fun/bounty/best-fishing-game-20261213-1200/leaderboard?ref=jjqnkn84)
+[![reward](https://make.fun/badge/best-fishing-game-20261213-1200/garapan-airdrop/lanterntide-fishing/reward.svg)](https://make.fun/bounty/best-fishing-game-20261213-1200?ref=jjqnkn84)
 
-Everything is procedural: every fish is drawn in canvas code (body, fins,
-wagging tail, species patterns, two glowing legendaries), and every sound —
-splash, bite ding, reel clicks, catch jingle, water ambience — is synthesized
-with WebAudio. No assets, no network, no build step.
+A lantern-lit lake, 22 species, one night. You fish from a wooden dock as
+dusk deepens into night and thins toward dawn, trying to earn **600 coins
+before first light** — then the night grades you S, A, B or C.
+
+Built for the make.fun bounty
+[Make the best fishing game](https://make.fun/bounty/best-fishing-game-20261213-1200?ref=jjqnkn84).
+Pure static files, no network, no assets: every fish, lantern and ripple is
+drawn procedurally on canvas, and every sound is synthesised with WebAudio.
 
 ## How to play
 
-1. **Charge & cast** — hold `Space` or the mouse; a power meter oscillates.
-   Release to throw. Farther casts reach deeper water and bigger fish.
-2. **Strike the bite** — watch the bobber and the fish gathering below.
-   When it dips and the `!` pops, press within the window to hook.
-3. **Mind the tension** — hold to reel in, release to ease off. Keep the
-   needle in the green zone while the fish surges: red for too long snaps
-   the line, too slack and it slips off.
-
-Each catch shows a card (species, weight, coin value, rarity) and fills your
-**catch log** — 14 species to discover, from the Ember Minnow and the soggy
-boot up to the Aurora Salmon and The Lanternkeeper, who carries a lit lantern
-through the deep. Spend coins in the **shop** (`B`) on a longer rod, a
-smoother reel, glow bait that draws rare fish, and a brighter lantern for
-night fishing. Weather (clear / drizzle / fog) changes bite rates and rarity.
-
-Keys: `Space`/mouse cast-strike-reel · `B` shop · `L` log · `P`/`Esc` pause ·
-`M` mute · `R` restart. In the shop, `1`–`4` buy upgrades.
+- **Aim** with the mouse (or ← →): the Shallows are safe, the Reedbed is
+  busy, The Deep hides giants — and occasionally something legendary.
+- **Cast**: hold mouse / Space / touch to charge power, release to throw.
+  Land in the gold ring for a perfect cast that draws bites faster.
+- **Bait** (keys 1·2·3): Worm is steady, Glow Moth is slow but rare fish
+  cannot resist it, Corn Pearl bites fast and saves your combo.
+- **Read the bite**: small dips are nibbles — striking then spooks the
+  fish. Strike the real plunge, fast, for a PERFECT hook that tires it.
+- **Fight**: hold to reel while the tension needle is green, ease off in
+  the red or the line snaps, and never let it go slack. Surge fish burst,
+  dive fish pull steady, zigzag fish swing the needle — read, don't mash.
+- **The night**: dusk, night and dawn feed different species; mist, rain
+  and breeze change who bites. Quests, combos and six tackle-shop upgrades
+  (rod, reel, line, bait box, lantern, creel) all feed the coin goal.
+- `S` shop · `J` journal · `H` help · `P` pause · `M` mute.
 
 ## Run it
 
-Serve the `game/` folder with any static HTTP server and open `index.html`
-in desktop Chrome — it plays fully offline. `main.ts` hands the entry in:
-it copies `game/` and `screenshots/` to `/output` (or `MAKEFUN_OUTPUT_DIR`)
-and writes `dossier.json`.
+Open `game/index.html` in a desktop browser, or serve `game/` with any
+static file server.
 
-[![make.fun · best-fishing-game-20261213-1200](https://make.fun/badge/best-fishing-game-20261213-1200.svg)](https://make.fun/bounty/best-fishing-game-20261213-1200?utm_source=github&utm_medium=readme&utm_campaign=best-fishing-game-20261213-1200)
-[![rank](https://make.fun/badge/best-fishing-game-20261213-1200/garapan-airdrop/lanterntide-fishing/rank.svg)](https://make.fun/bounty/best-fishing-game-20261213-1200/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=best-fishing-game-20261213-1200)
-[![reward](https://make.fun/badge/best-fishing-game-20261213-1200/garapan-airdrop/lanterntide-fishing/reward.svg)](https://make.fun/bounty/best-fishing-game-20261213-1200?utm_source=github&utm_medium=readme&utm_campaign=best-fishing-game-20261213-1200)
+Hand-in (writes `out/game`, `out/screenshots`, `out/dossier.json`):
 
-Bounty: https://make.fun/bounty/best-fishing-game-20261213-1200?ref=jjqnkn84
+```sh
+mkdir -p out && MAKEFUN_OUTPUT_DIR=out node main.ts
+```
+
+Screenshots are real renders of the game via its `?shot=` showcase states
+(see `shots.json`): `?shot=cover|play|catch|shop&seed=7`.
+
+## Layout
+
+- `game/index.html` — the page; loads `game/src/main.js`
+- `game/src/species.js` — 22 species, baits, upgrades, quests, the picker
+- `game/src/engine.js` — night state machine: cast, bite, fight, quests
+- `game/src/scenery.js` — layered sky/shore/cutaway lake, particles
+- `game/src/fishart.js` — procedural painter for every species
+- `game/src/hud.js` — HUD, title, catch card, shop, journal, dawn grade
+- `game/src/audio.js` — WebAudio synthesis: water, bites, chimes, pad
+- `game/src/main.js` — boot, input, render order, event → sound/particles
+- `main.ts` + `vendor/makefun-game.ts` — the make.fun hand-in program
+
+## License
+
+MIT — see `LICENSE`.
