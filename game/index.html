@@ -3,17 +3,21 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Lanterntide — One Quiet Cast</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cellipse cx='16' cy='16' rx='10' ry='13' fill='%23f7e3b0'/%3E%3Cellipse cx='16' cy='17' rx='5' ry='8' fill='%23ffaa50'/%3E%3Crect x='11' y='1' width='10' height='4' fill='%237a4a24'/%3E%3Crect x='11' y='27' width='10' height='4' fill='%237a4a24'/%3E%3C/svg%3E">
-<style>
-  html, body { margin: 0; height: 100%; overflow: hidden; background: #0a1024; }
-  #game { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: pointer; }
-  #status { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-</style>
+<title>Moonwater Atlas — Four Waters</title>
+<meta name="description" content="A complete offline fishing game: four waters, 48 species, weather, seasons, quests, tournaments, gear and a journal.">
+<link rel="stylesheet" href="./style.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%230b2a44'/%3E%3Cpath d='M10 34 Q26 18 42 32 Q26 46 10 34 Z' fill='%23ffc95e'/%3E%3Cpath d='M42 32 L54 22 L54 42 Z' fill='%23e07840'/%3E%3Ccircle cx='20' cy='30' r='3' fill='%230b2a44'/%3E%3C/svg%3E">
 </head>
 <body>
-<canvas id="game" aria-label="Lanterntide: a lantern-lit lake fishing game. Aim with the mouse, hold to charge a cast, release to throw, press on the bite, then hold and release to reel against the fish's pull."></canvas>
-<p id="status" role="status" aria-live="polite"></p>
+<main id="stage" aria-label="Moonwater Atlas fishing game">
+  <canvas id="game" width="1280" height="720"
+    aria-label="Moonwater Atlas. Aim with the mouse, hold and release Space or mouse to cast, hook on the plunge, then reel against the fish pattern.">
+  </canvas>
+  <p id="status" role="status" aria-live="polite"></p>
+  <noscript>
+    <p class="noscript">Moonwater Atlas needs JavaScript: the whole lake is drawn and simulated in your browser, offline.</p>
+  </noscript>
+</main>
 <script type="module" src="./src/main.js"></script>
 </body>
 </html>

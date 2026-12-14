@@ -1,36 +1,31 @@
-// Lanterntide — hand-in program (Node 22, standard library only).
+// Moonwater Atlas — hand-in program (Node 22, standard library only).
 // Copies this repository's game/ and screenshots/ into the output directory
-// (/output in the grader, MAKEFUN_OUTPUT_DIR elsewhere) and writes
-// dossier.json there with the vendored make.fun library, so the dossier the
-// judge reads is exactly the one the scorer rebuilds from the same files.
+// (/output in the grader, MAKEFUN_OUTPUT_DIR locally) and writes dossier.json
+// with the vendored make.fun library, byte-identical on every run.
 
-import { cpSync, existsSync, mkdirSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { buildDossier, DossierError, type DossierCaps } from './vendor/makefun-game.ts';
 
-const repoRoot = fileURLToPath(new URL('.', import.meta.url));
-const outputDir = process.env.MAKEFUN_OUTPUT_DIR ?? '/output';
+const here = fileURLToPath(new URL('.', import.meta.url));
+const out = process.env.MAKEFUN_OUTPUT_DIR ?? '/output';
 
-// The output directory itself is the grader's; empty its contents rather
-// than removing and recreating it, so a second run writes the same bytes.
-if (existsSync(outputDir)) {
-  for (const entry of readdirSync(outputDir)) {
-    rmSync(join(outputDir, entry), { recursive: true, force: true });
+// Clear the output's contents (never the directory itself) so a rerun in the
+// same container cannot leave stale files beside the fresh entry.
+if (existsSync(out)) {
+  for (const entry of readdirSync(out)) {
+    rmSync(join(out, entry), { recursive: true, force: true });
   }
-} else {
-  mkdirSync(outputDir, { recursive: true });
 }
 
-cpSync(join(repoRoot, 'game'), join(outputDir, 'game'), { recursive: true });
-if (existsSync(join(repoRoot, 'screenshots'))) {
-  cpSync(join(repoRoot, 'screenshots'), join(outputDir, 'screenshots'), { recursive: true });
-} else {
-  mkdirSync(join(outputDir, 'screenshots'), { recursive: true });
+cpSync(join(here, 'game'), join(out, 'game'), { recursive: true });
+if (existsSync(join(here, 'screenshots'))) {
+  cpSync(join(here, 'screenshots'), join(out, 'screenshots'), { recursive: true });
 }
 
-// The scorer's caps: only text_max_bytes shapes the dossier bytes; the rest
-// make this program refuse exactly what the gate would refuse.
+// The scorer's caps for this bounty: dossier text, screenshot count/size, and
+// the game tree's file count, total bytes and path length.
 const caps: DossierCaps = {
   text_max_bytes: 163840,
   screenshots: { max: 4, max_bytes: 262144 },
@@ -40,14 +35,16 @@ const caps: DossierCaps = {
 };
 
 try {
-  const dossier = buildDossier(outputDir, caps);
-  writeFileSync(join(outputDir, 'dossier.json'), dossier);
-  const shots = existsSync(join(outputDir, 'screenshots'))
-    ? readdirSync(join(outputDir, 'screenshots')).filter((n) => !n.startsWith('.')).length
-    : 0;
-  console.log(`Lanterntide handed in: game/ + ${shots} screenshots + dossier.json (${dossier.length} bytes) -> ${outputDir}`);
+  const dossier = buildDossier(out, caps);
+  writeFileSync(join(out, 'dossier.json'), dossier);
+  console.log(`Moonwater Atlas: game/ + screenshots/ copied, dossier.json written (${dossier.length} chars).`);
 } catch (err) {
-  if (!(err instanceof DossierError)) throw err;
-  console.error(`main.ts: no dossier.json written: ${err.message}`);
-  process.exitCode = 1;
+  if (err instanceof DossierError) {
+    console.error(`Moonwater Atlas: dossier refused — ${err.message}`);
+    console.error('Check screenshots/ holds 3-4 PNG/JPEG images, each at most 256 KiB,');
+    console.error('long side at most 1280px and short side at least 480px.');
+    process.exitCode = 1;
+  } else {
+    throw err;
+  }
 }
