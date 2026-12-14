@@ -3,21 +3,306 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Moonwater Atlas — Four Waters</title>
-<meta name="description" content="A complete offline fishing game: four waters, 48 species, weather, seasons, quests, tournaments, gear and a journal.">
-<link rel="stylesheet" href="./style.css">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%230b2a44'/%3E%3Cpath d='M10 34 Q26 18 42 32 Q26 46 10 34 Z' fill='%23ffc95e'/%3E%3Cpath d='M42 32 L54 22 L54 42 Z' fill='%23e07840'/%3E%3Ccircle cx='20' cy='30' r='3' fill='%230b2a44'/%3E%3C/svg%3E">
+<title>Tidebound Atlas — Six Waters</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%230e4256'/%3E%3Cpath d='M8 38 Q20 26 34 34 T58 32 L50 44 Q34 52 18 46 Z' fill='%234fe0c0'/%3E%3Ccircle cx='46' cy='36' r='3' fill='%23062434'/%3E%3Cpath d='M14 22 a18 18 0 0 1 30-6' stroke='%23ffcf6e' stroke-width='4' fill='none' stroke-linecap='round'/%3E%3C/svg%3E">
+<style>
+  :root{
+    --ink:#eaf6f4; --ink-dim:#b9d6d2; --panel:rgba(8,32,42,.92); --panel2:rgba(13,48,62,.94);
+    --edge:rgba(140,220,205,.35); --gold:#ffcf6e; --teal:#4fe0c0; --rose:#ff8fa3; --violet:#c9a7ff;
+    --btn:#0e4256; --btn-hi:#14607c; --bad:#ff7a6e; --good:#7df0a8;
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  html,body{width:100%; height:100%; background:#04141d; overflow:hidden;
+    font-family:"Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif; color:var(--ink);}
+  #stage{position:relative; width:100vw; height:100vh; display:flex; align-items:center; justify-content:center;
+    background:radial-gradient(120% 100% at 50% 0%, #0a2c3d 0%, #04141d 70%);}
+  #frame{position:relative; width:min(100vw, calc(100vh * 16 / 9)); aspect-ratio:16/9; max-height:100vh;
+    box-shadow:0 18px 60px rgba(0,0,0,.65); border-radius:10px; overflow:hidden; background:#06202e;}
+  canvas#scene{position:absolute; inset:0; width:100%; height:100%; display:block; touch-action:none;}
+  .layer{position:absolute; inset:0; pointer-events:none;}
+  .layer > *{pointer-events:auto;}
+
+  /* ---------- HUD ---------- */
+  #hud{position:absolute; top:0; left:0; right:0; display:flex; gap:8px; align-items:flex-start;
+    padding:10px 12px; pointer-events:none;}
+  .chip{background:var(--panel); border:1px solid var(--edge); border-radius:10px; padding:6px 12px;
+    font-size:14px; line-height:1.35; backdrop-filter:blur(3px); white-space:nowrap;}
+  .chip b{color:var(--gold); font-size:16px;}
+  .chip .sub{color:var(--ink-dim); font-size:12px;}
+  #hud .spacer{flex:1;}
+  #hud button{pointer-events:auto;}
+  .iconbtn{background:var(--panel); border:1px solid var(--edge); color:var(--ink); border-radius:10px;
+    width:38px; height:38px; font-size:18px; cursor:pointer;}
+  .iconbtn:hover{background:var(--btn-hi);}
+
+  /* ---------- bottom bar ---------- */
+  #dock{position:absolute; left:0; right:0; bottom:0; display:flex; align-items:flex-end; gap:10px;
+    padding:10px 12px; pointer-events:none;}
+  #dock > *{pointer-events:auto;}
+  #baitbox{background:var(--panel); border:1px solid var(--edge); border-radius:12px; padding:8px 10px; min-width:210px;}
+  #baitbox .row{display:flex; align-items:center; gap:6px;}
+  #baitbox .name{font-weight:700; font-size:15px;}
+  #baitbox .count{color:var(--gold); font-weight:700;}
+  #baitbox .hint{color:var(--ink-dim); font-size:11.5px; margin-top:2px;}
+  .navbtns{display:flex; gap:6px; flex-wrap:wrap;}
+  button.nav{background:var(--btn); border:1px solid var(--edge); color:var(--ink); border-radius:10px;
+    padding:9px 13px; font-size:14px; font-weight:600; cursor:pointer;}
+  button.nav:hover{background:var(--btn-hi);}
+  button.nav:disabled{opacity:.45; cursor:default;}
+  button.nav.hot{border-color:var(--gold); color:var(--gold);}
+  #castbtn{margin-left:auto; background:linear-gradient(180deg,#ffb84d,#f08a1d); color:#2a1602; border:none;
+    border-radius:14px; padding:16px 30px; font-size:20px; font-weight:800; cursor:pointer;
+    box-shadow:0 6px 22px rgba(240,138,29,.45); letter-spacing:.4px;}
+  #castbtn:hover{filter:brightness(1.08);}
+  #castbtn:disabled{opacity:.5; cursor:default; box-shadow:none;}
+  #prompt{position:absolute; left:50%; bottom:104px; transform:translateX(-50%); background:var(--panel);
+    border:1px solid var(--edge); border-radius:999px; padding:7px 18px; font-size:15px; font-weight:600;
+    pointer-events:none; text-align:center; max-width:86%;}
+  #prompt .key{background:#123c4e; border:1px solid var(--edge); border-bottom-width:3px; border-radius:6px;
+    padding:0 7px; font-size:13px;}
+  #toast{position:absolute; left:50%; top:76px; transform:translateX(-50%); display:flex; flex-direction:column;
+    gap:6px; align-items:center; pointer-events:none; z-index:40;}
+  .toast{background:var(--panel2); border:1px solid var(--gold); color:var(--ink); border-radius:12px;
+    padding:9px 18px; font-size:15px; font-weight:600; box-shadow:0 8px 26px rgba(0,0,0,.5);
+    animation:toastin .25s ease-out;}
+  .toast.small{border-color:var(--edge); font-size:13.5px; font-weight:500;}
+  @keyframes toastin{from{opacity:0; transform:translateY(-8px);} to{opacity:1; transform:none;}}
+
+  /* ---------- panels ---------- */
+  #panelwrap{position:absolute; inset:0; display:none; align-items:center; justify-content:center;
+    background:rgba(3,14,20,.55); z-index:30;}
+  #panelwrap.open{display:flex;}
+  #panel{background:var(--panel2); border:1px solid var(--edge); border-radius:16px; width:min(1060px,94%);
+    max-height:92%; display:flex; flex-direction:column; box-shadow:0 24px 70px rgba(0,0,0,.6); overflow:hidden;}
+  #panelhead{display:flex; align-items:center; gap:12px; padding:14px 20px 10px; border-bottom:1px solid var(--edge);}
+  #paneltitle{font-size:24px; font-weight:800; letter-spacing:.3px;}
+  #panelsub{color:var(--ink-dim); font-size:13.5px;}
+  #panelclose{margin-left:auto;}
+  #panelbody{padding:14px 20px 18px; overflow-y:auto; scrollbar-width:thin;}
+  .tabs{display:flex; gap:6px; flex-wrap:wrap; margin-bottom:12px;}
+  .tab{background:var(--btn); border:1px solid var(--edge); color:var(--ink-dim); border-radius:999px;
+    padding:6px 14px; font-size:13.5px; font-weight:600; cursor:pointer;}
+  .tab.on{background:var(--btn-hi); color:#fff; border-color:var(--teal);}
+  .grid{display:grid; grid-template-columns:repeat(auto-fill,minmax(230px,1fr)); gap:10px;}
+  .card{background:rgba(255,255,255,.045); border:1px solid rgba(140,220,205,.22); border-radius:12px; padding:12px 14px;}
+  .card h3{font-size:16px; margin-bottom:3px;}
+  .card p{font-size:13px; color:var(--ink-dim); line-height:1.45;}
+  .card .foot{display:flex; align-items:center; gap:8px; margin-top:10px;}
+  .price{color:var(--gold); font-weight:800;}
+  .owned{color:var(--good); font-weight:700; font-size:13px;}
+  button.buy{background:linear-gradient(180deg,#ffb84d,#f08a1d); color:#2a1602; border:none; border-radius:9px;
+    padding:7px 16px; font-weight:800; font-size:13.5px; cursor:pointer; margin-left:auto;}
+  button.buy:disabled{opacity:.45; cursor:default;}
+  button.ghost{background:transparent; border:1px solid var(--edge); color:var(--ink); border-radius:9px;
+    padding:7px 14px; font-weight:600; font-size:13.5px; cursor:pointer;}
+  button.ghost:hover{background:var(--btn-hi);}
+  button.ghost:disabled{opacity:.45; cursor:default;}
+  .pips{display:inline-flex; gap:3px; vertical-align:middle;}
+  .pip{width:16px; height:7px; border-radius:3px; background:rgba(255,255,255,.16);}
+  .pip.on{background:var(--teal);}
+  .rarity-common{color:#cfe8e2;} .rarity-uncommon{color:#7df0a8;} .rarity-rare{color:#6ec3ff;}
+  .rarity-epic{color:#c9a7ff;} .rarity-legendary{color:#ffcf6e;} .rarity-mythic{color:#ff8fa3;}
+  .rarity-boss{color:#ff7a6e;}
+  table.board{width:100%; border-collapse:collapse; font-size:14.5px;}
+  table.board td, table.board th{padding:7px 10px; border-bottom:1px solid rgba(140,220,205,.16); text-align:left;}
+  table.board tr.me td{background:rgba(255,207,110,.12); font-weight:700;}
+  .bar{height:10px; border-radius:5px; background:rgba(255,255,255,.13); overflow:hidden;}
+  .bar > div{height:100%; background:linear-gradient(90deg,var(--teal),var(--gold)); border-radius:5px;}
+  .statgrid{display:grid; grid-template-columns:repeat(auto-fill,minmax(190px,1fr)); gap:10px;}
+  .stat{background:rgba(255,255,255,.045); border:1px solid rgba(140,220,205,.2); border-radius:12px; padding:10px 14px;}
+  .stat .v{font-size:22px; font-weight:800; color:var(--gold);}
+  .stat .k{font-size:12.5px; color:var(--ink-dim); text-transform:uppercase; letter-spacing:.6px;}
+
+  /* atlas */
+  .atlas{display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:9px;}
+  .fishcard{background:rgba(255,255,255,.045); border:1px solid rgba(140,220,205,.2); border-radius:12px;
+    padding:9px 10px; text-align:center; cursor:pointer;}
+  .fishcard:hover{border-color:var(--teal);}
+  .fishcard canvas{width:118px; height:62px;}
+  .fishcard .nm{font-weight:700; font-size:13.5px; margin-top:2px;}
+  .fishcard .meta{font-size:11.5px; color:var(--ink-dim);}
+  .fishcard.locked{opacity:.75;}
+  .fishcard.shiny{border-color:var(--gold); box-shadow:0 0 0 1px var(--gold) inset;}
+
+  /* ---------- title / overlays ---------- */
+  #title{position:absolute; inset:0; z-index:20; display:flex; flex-direction:column; align-items:center;
+    justify-content:flex-end; padding-bottom:7%; pointer-events:none;
+    background:linear-gradient(180deg, rgba(3,16,24,.18) 40%, rgba(3,16,24,.72) 100%);}
+  #title > *{pointer-events:auto;}
+  #title h1{font-size:64px; font-weight:900; letter-spacing:1px; text-align:center; line-height:1.02;
+    color:#fff; text-shadow:0 4px 30px rgba(0,0,0,.65), 0 0 46px rgba(79,224,192,.35);}
+  #title h1 .accent{color:var(--gold);}
+  #title .tag{font-size:18px; color:var(--ink); text-shadow:0 2px 12px rgba(0,0,0,.8); margin:10px 0 22px; text-align:center;}
+  .titlebtns{display:flex; gap:12px; flex-wrap:wrap; justify-content:center;}
+  button.big{background:linear-gradient(180deg,#ffb84d,#f08a1d); color:#2a1602; border:none; border-radius:14px;
+    padding:15px 34px; font-size:19px; font-weight:800; cursor:pointer; box-shadow:0 8px 26px rgba(240,138,29,.45);}
+  button.big.alt{background:var(--panel2); color:var(--ink); border:1px solid var(--edge); box-shadow:none;}
+  button.big:hover{filter:brightness(1.1);}
+  #title .foot{margin-top:16px; font-size:13px; color:var(--ink-dim); text-shadow:0 1px 8px #000;}
+  #catchcard{position:absolute; left:50%; top:50%; transform:translate(-50%,-50%); z-index:26; display:none;
+    background:var(--panel2); border:2px solid var(--gold); border-radius:18px; padding:18px 26px 16px;
+    text-align:center; box-shadow:0 26px 80px rgba(0,0,0,.65); min-width:380px; max-width:560px;}
+  #catchcard.show{display:block; animation:pop .3s ease-out;}
+  @keyframes pop{from{transform:translate(-50%,-46%) scale(.92); opacity:0;} to{transform:translate(-50%,-50%) scale(1); opacity:1;}}
+  #catchcard h2{font-size:27px; margin:2px 0;}
+  #catchcard .grade{font-size:14px; font-weight:800; letter-spacing:1.5px; text-transform:uppercase;}
+  #catchcard .nums{display:flex; gap:18px; justify-content:center; margin:8px 0 4px; font-size:15px;}
+  #catchcard .nums b{color:var(--gold); font-size:19px;}
+  #catchcard p{color:var(--ink-dim); font-size:13.5px; line-height:1.5; margin:6px 0 12px;}
+  #catchcard .btns{display:flex; gap:10px; justify-content:center;}
+  #tutorial{position:absolute; left:50%; top:118px; transform:translateX(-50%); z-index:24; display:none;
+    background:var(--panel2); border:1px solid var(--teal); border-radius:14px; padding:13px 20px;
+    max-width:640px; text-align:center; box-shadow:0 16px 50px rgba(0,0,0,.55);}
+  #tutorial.show{display:block;}
+  #tutorial h3{font-size:17px; color:var(--teal); margin-bottom:4px;}
+  #tutorial p{font-size:14.5px; line-height:1.5;}
+  #tutorial .steps{margin-top:8px; display:flex; gap:5px; justify-content:center;}
+  #tutorial .steps span{width:22px; height:6px; border-radius:3px; background:rgba(255,255,255,.18);}
+  #tutorial .steps span.on{background:var(--teal);}
+  #fightui{position:absolute; left:50%; bottom:96px; transform:translateX(-50%); z-index:18; display:none;
+    width:min(620px,88%); background:rgba(8,32,42,.82); border:1px solid var(--edge); border-radius:14px;
+    padding:10px 16px 12px; pointer-events:none;}
+  #fightui.show{display:block;}
+  #fightui .lbl{display:flex; justify-content:space-between; font-size:12px; color:var(--ink-dim);
+    text-transform:uppercase; letter-spacing:.8px; margin-bottom:3px;}
+  #tensiontrack{position:relative; height:16px; border-radius:8px; overflow:hidden;
+    background:linear-gradient(90deg,#3d7ea6 0 38%, #57d977 38% 72%, #ffb84d 72% 88%, #ff5a4d 88% 100%);}
+  #tensionneedle{position:absolute; top:-2px; width:5px; height:20px; background:#fff; border-radius:2px;
+    box-shadow:0 0 6px #000; transform:translateX(-50%);}
+  #fightui .row2{display:flex; gap:14px; margin-top:8px; align-items:center; font-size:13px;}
+  #fightui .mini{flex:1;}
+  #fightui .mini .bar{height:8px;}
+  .skillchip{background:rgba(255,255,255,.08); border:1px solid var(--edge); border-radius:8px; padding:3px 9px;
+    font-size:12.5px; font-weight:700; white-space:nowrap;}
+  .skillchip.cd{opacity:.45;}
+  #daybanner{position:absolute; inset:0; z-index:28; display:none; align-items:center; justify-content:center;
+    flex-direction:column; background:rgba(3,14,20,.45); pointer-events:none; text-align:center;}
+  #daybanner.show{display:flex;}
+  #daybanner h2{font-size:52px; font-weight:900; text-shadow:0 4px 26px #000;}
+  #daybanner p{font-size:18px; color:var(--gold); font-weight:700; text-shadow:0 2px 12px #000;}
+  .hidden{display:none !important;}
+  button:focus-visible{outline:2px solid var(--gold); outline-offset:2px;}
+  #panel{animation:panelin .22s ease-out;}
+  @keyframes panelin{from{opacity:0; transform:translateY(14px) scale(.985);} to{opacity:1; transform:none;}}
+  #panelbody::-webkit-scrollbar{width:9px;}
+  #panelbody::-webkit-scrollbar-thumb{background:rgba(140,220,205,.35); border-radius:5px;}
+  #panelbody::-webkit-scrollbar-track{background:rgba(255,255,255,.04);}
+  .card{transition:border-color .15s ease, transform .15s ease;}
+  .card:hover{border-color:rgba(140,220,205,.45);}
+  .fishcard{transition:border-color .15s ease, transform .15s ease;}
+  .fishcard:hover{transform:translateY(-2px);}
+  button.nav, button.tab, button.ghost, button.buy, .iconbtn{transition:background .13s ease, filter .13s ease, transform .08s ease;}
+  button.nav:active, button.tab:active, button.ghost:active, button.buy:active{transform:translateY(1px);}
+  #castbtn:active{transform:translateY(2px);}
+  .chip{box-shadow:0 4px 16px rgba(0,0,0,.35);}
+  textarea.savecode{width:100%; min-height:64px; background:rgba(255,255,255,.06); color:var(--ink);
+    border:1px solid var(--edge); border-radius:10px; padding:9px 11px; font-size:12px;
+    font-family:ui-monospace, Menlo, Consolas, monospace; resize:vertical;}
+  .ticker{color:var(--ink-dim); font-size:13px; font-style:italic;}
+  @media (max-width:760px){
+    #title h1{font-size:40px;} .chip{font-size:12px; padding:5px 8px;}
+    #castbtn{padding:12px 18px; font-size:16px;} button.nav{padding:7px 9px; font-size:12.5px;}
+    #baitbox{min-width:150px;}
+  }
+</style>
 </head>
 <body>
-<main id="stage" aria-label="Moonwater Atlas fishing game">
-  <canvas id="game" width="1280" height="720"
-    aria-label="Moonwater Atlas. Aim with the mouse, hold and release Space or mouse to cast, hook on the plunge, then reel against the fish pattern.">
-  </canvas>
-  <p id="status" role="status" aria-live="polite"></p>
-  <noscript>
-    <p class="noscript">Moonwater Atlas needs JavaScript: the whole lake is drawn and simulated in your browser, offline.</p>
-  </noscript>
-</main>
-<script type="module" src="./src/main.js"></script>
+<div id="stage">
+  <div id="frame">
+    <canvas id="scene" width="1280" height="720"></canvas>
+
+    <div id="hud" class="hidden">
+      <div class="chip" id="hud-day"><b>Day 1</b> <span class="sub">of 14</span><br><span class="sub" id="hud-clock">06:00 · Spring</span></div>
+      <div class="chip" id="hud-loc"><b>Lantern Lake</b><br><span class="sub" id="hud-weather">Clear · calm water</span></div>
+      <div class="chip" id="hud-event"><span class="sub">Today</span><br><b id="hud-event-name" style="font-size:14px">—</b></div>
+      <div class="spacer"></div>
+      <div class="chip" id="hud-coins"><b>0</b> coins<br><span class="sub" id="hud-creel">creel 0 fish · 0 kg</span></div>
+      <button class="iconbtn" id="btn-mute" title="Mute (M)">♪</button>
+      <button class="iconbtn" id="btn-pause" title="Pause (Esc)">❚❚</button>
+    </div>
+
+    <div id="toast"></div>
+    <div id="prompt" class="hidden"></div>
+
+    <div id="fightui">
+      <div class="lbl"><span>Slack — it escapes</span><span id="fight-fish">Tension</span><span>Line snaps</span></div>
+      <div id="tensiontrack"><div id="tensionneedle"></div></div>
+      <div class="row2">
+        <div class="mini"><div class="lbl"><span>Fish stamina</span><span id="fight-dist">18 m</span></div>
+          <div class="bar"><div id="fight-stamina" style="width:100%"></div></div></div>
+        <span class="skillchip" id="skill-burst">Q · Reel Burst</span>
+        <span class="skillchip" id="skill-steady">E · Steady Hand</span>
+        <span class="skillchip" id="fight-drag">Drag 50%</span>
+      </div>
+    </div>
+
+    <div id="tutorial">
+      <h3 id="tut-title">Welcome</h3>
+      <p id="tut-body"></p>
+      <div class="steps" id="tut-steps"></div>
+    </div>
+
+    <div id="catchcard">
+      <div class="grade" id="catch-grade">New species!</div>
+      <canvas id="catch-art" width="300" height="140"></canvas>
+      <h2 id="catch-name">Fish</h2>
+      <div class="nums">
+        <span><b id="catch-kg">0 kg</b><br>weight</span>
+        <span><b id="catch-cm">0 cm</b><br>length</span>
+        <span><b id="catch-val">0</b><br>coins</span>
+      </div>
+      <p id="catch-desc"></p>
+      <div class="btns">
+        <button class="buy" id="catch-keep" style="margin:0">Keep in creel</button>
+        <button class="ghost" id="catch-release">Release (+karma)</button>
+        <button class="ghost" id="catch-tank">To aquarium</button>
+      </div>
+    </div>
+
+    <div id="daybanner"><h2 id="daybanner-h">Day 2</h2><p id="daybanner-p"></p></div>
+
+    <div id="title">
+      <h1>TIDEBOUND <span class="accent">ATLAS</span></h1>
+      <div class="tag">Six waters · 75 species · one 14-day season to become a legend of the Atlas.</div>
+      <div class="titlebtns">
+        <button class="big" id="btn-new">New Season</button>
+        <button class="big alt hidden" id="btn-continue">Continue</button>
+        <button class="big alt" id="btn-how">How to Play</button>
+      </div>
+      <div class="foot">Keyboard + mouse + touch · works fully offline · progress saves in your browser</div>
+    </div>
+
+    <div id="dock" class="hidden">
+      <div id="baitbox">
+        <div class="row"><button class="ghost" id="bait-prev" style="padding:2px 9px">‹</button>
+          <span class="name" id="bait-name">Worm</span><span class="count" id="bait-count">×12</span>
+          <button class="ghost" id="bait-next" style="padding:2px 9px">›</button></div>
+        <div class="hint" id="bait-hint">Bait · lure: none · keys 1–8 / B</div>
+      </div>
+      <div class="navbtns">
+        <button class="nav" data-panel="travel">Travel</button>
+        <button class="nav" data-panel="shop">Shop</button>
+        <button class="nav" data-panel="journal">Atlas</button>
+        <button class="nav" data-panel="quests">Quests</button>
+        <button class="nav" data-panel="tourney">Cup</button>
+        <button class="nav" data-panel="tank">Aquarium</button>
+        <button class="nav" data-panel="craft">Craft</button>
+        <button class="nav" data-panel="stats">Ledger</button>
+      </div>
+      <button id="castbtn">CAST&nbsp; ␣</button>
+    </div>
+
+    <div id="panelwrap">
+      <div id="panel">
+        <div id="panelhead">
+          <div><div id="paneltitle">Panel</div><div id="panelsub"></div></div>
+          <button class="iconbtn" id="panelclose" title="Close (Esc)">✕</button>
+        </div>
+        <div id="panelbody"></div>
+      </div>
+    </div>
+  </div>
+</div>
+<script type="module" src="src/main.js"></script>
 </body>
 </html>

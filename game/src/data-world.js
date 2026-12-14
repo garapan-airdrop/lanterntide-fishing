@@ -1,263 +1,191 @@
-// data-world.js — the four waters, gear, bait, people and promises of the
-// Moonwater Atlas. Palettes drive the renderer; prices and unlocks drive the
-// shop and travel map; quests branch, so the story you get is the one you pick.
+// data-world.js — the six waters, seasons, weather, bait, lures and gear.
+// Everything the simulation and the painter need to agree on lives here so
+// the odds table and the scenery can never drift apart.
+
+export const SEASONS = [
+  { id: 'spring', name: 'Spring', tint: '#bfe8c8', note: 'Spawning runs and soft rain. Shallow fish feed boldly.' },
+  { id: 'summer', name: 'Summer', tint: '#ffe9a8', note: 'Warm water, long evenings, surface frenzies at dusk.' },
+  { id: 'autumn', name: 'Autumn', tint: '#ffc49a', note: 'Migrations pass through. Big fish fatten for winter.' },
+  { id: 'winter', name: 'Winter', tint: '#cfe4f4', note: 'Cold, clear and quiet. The legendary omens wake up.' },
+];
+// A 14-day season walks through all four seasons, ~3.5 days each.
+export const seasonForDay = (day) => SEASONS[Math.min(3, Math.floor(((day - 1) * 4) / 14))];
+
+export const WEATHERS = {
+  clear:  { id: 'clear',  name: 'Clear',  icon: '☀', bite: 1.0,  fight: 1.0,  vis: 1.0,  note: 'Calm water, honest bites.' },
+  rain:   { id: 'rain',   name: 'Rain',   icon: '☂', bite: 1.25, fight: 1.05, vis: 0.85, note: 'Rain rings the surface; fish feed up.' },
+  fog:    { id: 'fog',    name: 'Fog',    icon: '≋', bite: 1.1,  fight: 0.95, vis: 0.45, note: 'Shapes loom and vanish. Watch the bobber, not the shore.' },
+  wind:   { id: 'wind',   name: 'Wind',   icon: '〰', bite: 0.9,  fight: 1.15, vis: 0.9,  note: 'Chop pushes your cast; hooked fish surf the gusts.' },
+  storm:  { id: 'storm',  name: 'Storm',  icon: '⚡', bite: 1.35, fight: 1.3,  vis: 0.6,  note: 'Thunder wakes the giants — and strains every knot.' },
+  aurora: { id: 'aurora', name: 'Aurora', icon: '✦', bite: 1.2,  fight: 1.0,  vis: 0.95, note: 'The sky dances. Rare things rise to watch.' },
+};
+// Weather transition flavour: what tends to follow what, by season.
+export const WEATHER_FLOW = {
+  clear:  ['clear', 'clear', 'wind', 'rain', 'fog'],
+  rain:   ['rain', 'clear', 'storm', 'fog', 'wind'],
+  fog:    ['fog', 'clear', 'rain', 'clear'],
+  wind:   ['wind', 'clear', 'storm', 'rain'],
+  storm:  ['rain', 'wind', 'clear', 'storm'],
+  aurora: ['clear', 'aurora', 'fog'],
+};
 
 export const LOCATIONS = [
   {
-    id: "lantern",
-    name: "Lantern Lake",
-    sub: "Still water · paper lanterns · fireflies",
-    blurb: "Where every atlas begins. Calm, kind, and quietly haunted by one very old fish.",
-    boatNeeded: 0,
-    travelFee: 0,
-    depthMax: 2,
-    features: ["lanterns", "fireflies", "willow", "dock"],
-    palette: {
-      hillFar: "#2c4a6b", hillNear: "#1d3a2e", shore: "#274435",
-      waterTop: "#2e6b8a", waterDeep: "#123a52", foam: "#bfe6f2",
-      accent: "#ffc95e", tree: "#17382a",
-    },
+    id: 'lantern', name: 'Lantern Lake', tag: 'Paper lanterns on still water',
+    boatTier: 0, license: 0, ambience: 'lake',
+    desc: 'A lantern-lit mountain lake. Perch under the lamps, catfish in the deep, and one very old story.',
+    fauna: 'Ember perch · paper carp · lantern catfish',
+    sky: ['#7ec8e8', '#cfeef2'], far: '#5d8a9a', mid: '#3e6e62', near: '#274a3e',
+    water: ['#2e7a8a', '#123c4e'], accent: '#ffcf6e', kind: 'lake',
   },
   {
-    id: "reedmouth",
-    name: "Reedmouth Estuary",
-    sub: "Brackish current · herons · mud flats",
-    blurb: "River argues with sea here, and the fish take sides. Watch the tide, mind the herons.",
-    boatNeeded: 1,
-    travelFee: 15,
-    depthMax: 3,
-    features: ["reeds", "heron", "mudflat", "channel"],
-    palette: {
-      hillFar: "#4a6b5a", hillNear: "#2e4f3a", shore: "#5a5a3a",
-      waterTop: "#3a7a72", waterDeep: "#17453f", foam: "#d2f0e2",
-      accent: "#ffd98a", tree: "#24422e",
-    },
+    id: 'estuary', name: 'Brine Estuary', tag: 'Where the river argues with the sea',
+    boatTier: 0, license: 120, ambience: 'estuary',
+    desc: 'Mudflats, oyster beds and a channel with a tyrant in it. The tide decides everything here.',
+    fauna: 'Brine mullet · oyster drum · channel catfish',
+    sky: ['#8ec4d8', '#e8e2c8'], far: '#7a8a7a', mid: '#55684e', near: '#37452f',
+    water: ['#4a7a72', '#1c3e3a'], accent: '#ffb08a', kind: 'estuary',
   },
   {
-    id: "cloudpine",
-    name: "Cloudpine Tarn",
-    sub: "Cold mountain water · pine · first snow",
-    blurb: "A bowl of meltwater above the clouds. The trout are white, the pike are weather.",
-    boatNeeded: 2,
-    travelFee: 30,
-    depthMax: 3,
-    features: ["pines", "snowpeak", "mist", "rocks"],
-    palette: {
-      hillFar: "#5a7291", hillNear: "#2e4a3f", shore: "#3d5a4a",
-      waterTop: "#3d7ea6", waterDeep: "#173f5c", foam: "#e2f2fb",
-      accent: "#ffe9b8", tree: "#1d3d2c",
-    },
+    id: 'tarn', name: 'High Tarn', tag: 'A mirror held up to the peaks',
+    boatTier: 1, license: 350, ambience: 'tarn',
+    desc: 'Glacier-fed and bitterly clear. Char, whitefish, and trout with iron in their jaws.',
+    fauna: 'Tarn char · glacier whitefish · ironjaw trout',
+    sky: ['#9ad4f0', '#e6f4fa'], far: '#8aa4ba', mid: '#5d7a8a', near: '#33454f',
+    water: ['#3a8aa8', '#14384e'], accent: '#cfe8ee', kind: 'tarn',
   },
   {
-    id: "saltpier",
-    name: "Saltpier Deep",
-    sub: "Open sea · lighthouse · the drop-off",
-    blurb: "Cast past the pier piles and the bottom falls away. Something circles the light.",
-    boatNeeded: 3,
-    travelFee: 55,
-    depthMax: 4,
-    features: ["lighthouse", "pier", "waves", "gulls"],
-    palette: {
-      hillFar: "#3a5a7d", hillNear: "#274a63", shore: "#6b5a44",
-      waterTop: "#2a6b96", waterDeep: "#0f3350", foam: "#d8f2ff",
-      accent: "#ffdf8a", tree: "#1d3d33",
-    },
+    id: 'saltpier', name: 'Salt Pier', tag: 'Gulls, tar and deep water off the piles',
+    boatTier: 1, license: 600, ambience: 'pier',
+    desc: 'A working pier over deep harbour water. Sardines above, grouper below, gulls everywhere.',
+    fauna: 'Pier sardine · rusty mackerel · copper grouper',
+    sky: ['#86b8d8', '#f2e2c2'], far: '#6e8296', mid: '#4a5e6e', near: '#2c3a44',
+    water: ['#2e6e8a', '#102e42'], accent: '#ff8fa3', kind: 'pier',
+  },
+  {
+    id: 'mangrove', name: 'Mangrove Maze', tag: 'Roots, shadows and ambushes',
+    boatTier: 2, license: 1100, ambience: 'mangrove',
+    desc: 'A root labyrinth where snapper ambush and archerfish duel insects. Bring patience and spare line.',
+    fauna: 'Mangrove snapper · archerfish · tiger perch',
+    sky: ['#a8d8b8', '#eef2d2'], far: '#5d8262', mid: '#3c5e42', near: '#223a26',
+    water: ['#3a7a5e', '#16302a'], accent: '#7df0a8', kind: 'mangrove',
+  },
+  {
+    id: 'lagoon', name: 'Aurora Lagoon', tag: 'Coral gardens under a dancing sky',
+    boatTier: 3, license: 2000, ambience: 'lagoon',
+    desc: 'A reef lagoon at the edge of the charts. By day it is a jewel box; by aurora night, a rumour mill.',
+    fauna: 'Coral damsel · parrotfish · reef shark pup',
+    sky: ['#7ad4e8', '#d2f4ee'], far: '#4a9a9e', mid: '#2e7268', near: '#1a463e',
+    water: ['#2ea8b8', '#0e3e52'], accent: '#c9a7ff', kind: 'lagoon',
   },
 ];
-
 export const LOCATION_BY_ID = Object.fromEntries(LOCATIONS.map((l) => [l.id, l]));
 
-export const SEASONS = [
-  { id: "spring", name: "Spring", note: "Spawning shallows: shallow fish bite boldly.", shallowBonus: 1.6, deepBonus: 0.8 },
-  { id: "summer", name: "Summer", note: "Long light: dusk and night fishing shine.", shallowBonus: 1.1, deepBonus: 1.0 },
-  { id: "autumn", name: "Autumn", note: "Fat fish, falling leaves, hungry epics.", shallowBonus: 1.0, deepBonus: 1.3 },
-  { id: "winter", name: "Winter", note: "Slow deep water; legends stir under the cold.", shallowBonus: 0.7, deepBonus: 1.7 },
-];
-
-export const WEATHERS = {
-  clear: { name: "Clear", icon: "☀", bite: 1.0, note: "Calm surface, honest bites." },
-  rain:  { name: "Rain", icon: "🌧", bite: 1.35, note: "Rain rings the water; fish rise to feed." },
-  fog:   { name: "Fog", icon: "🌫", bite: 1.15, note: "Fog hides you. Rare things come close." },
-  wind:  { name: "Wind", icon: "💨", bite: 0.9, note: "Chop on the water; casts drift, predators hunt." },
-  storm: { name: "Storm", icon: "⛈", bite: 1.25, note: "Dangerous, electric. Legends love it." },
+// Practical notes per water, shown on the travel cards.
+export const LOCATION_NOTES = {
+  lantern: {
+    bestTimes: 'Dusk shallows, night deep', hazard: 'Fake bites among the lantern ripples',
+    landmark: 'Forty paper lanterns and Mira\'s shore path',
+    tip: 'Start here. Sell perch, buy the Willow Rod, then explore.',
+  },
+  estuary: {
+    bestTimes: 'Dawn tide-turn, dusk channel', hazard: 'Gnash, the Channel Tyrant, at dusk',
+    landmark: 'Oyster beds and Tobin\'s ferry crossing',
+    tip: 'Cut bait in the deep channel; watch for dawn fog in spring.',
+  },
+  tarn: {
+    bestTimes: 'Dawn mid-water, winter nights', hazard: 'Ironjaw trout straighten weak hooks',
+    landmark: 'Glacier tongue and scree path',
+    tip: 'Clear water rewards perfect casts. Winter is omen season.',
+  },
+  saltpier: {
+    bestTimes: 'Dawn mackerel, storm nights', hazard: 'The Pier Widow circles in storms',
+    landmark: 'Lighthouse, pile nine, organised gulls',
+    tip: 'The only place to fish a storm standing up. Upgrade line.',
+  },
+  mangrove: {
+    bestTimes: 'Day ambushes, summer-rain dusk', hazard: 'Roots eat slack line; keep tension up',
+    landmark: 'Root labyrinth and Yara\'s invisible paths',
+    tip: 'Release fish here for karma; the maze remembers.',
+  },
+  lagoon: {
+    bestTimes: 'Day reef colour, aurora nights', hazard: 'The Krakenling\'s marked hole',
+    landmark: 'Coral gardens and Noor\'s aurora hut',
+    tip: 'Glow bait under aurora. The Serpent keeps that appointment.',
+  },
 };
-export const WEATHER_IDS = Object.keys(WEATHERS);
 
+// Eight baits. `tags` steer the odds: species whose note/habitat match a tag
+// get a nudge; `rarityBoost` lifts rare+ weights; `biteSpeed` shortens waits.
 export const BAITS = [
-  { id: "worm",    name: "Garden Worm",  price: 2,  note: "Trusty. Everything has eaten one." },
-  { id: "cricket", name: "Cricket",      price: 4,  note: "Kicks on the surface; shallow fish notice." },
-  { id: "shrimp",  name: "River Shrimp", price: 7,  note: "Estuary and sea fish cannot resist." },
-  { id: "roe",     name: "Cured Roe",    price: 9,  note: "Bottom-feeders and old kings approve." },
-  { id: "lure",    name: "Brass Lure",   price: 14, note: "Reusable flash for hunters. Never consumed." },
-  { id: "goldfly", name: "Goldfly",      price: 16, note: "A gilded fly for glowing, legendary tastes." },
+  { id: 'worm',    name: 'Garden Worm',   price: 4,   tags: ['fresh'],        rarityBoost: 1.0,  biteSpeed: 1.0,  desc: 'The honest classic. Everything eats worms.' },
+  { id: 'bread',   name: 'Bread Ball',    price: 3,   tags: ['surface'],      rarityBoost: 0.9,  biteSpeed: 1.15, desc: 'Cheap, cheerful, beloved of carp and minnows.' },
+  { id: 'shrimp',  name: 'Brine Shrimp',  price: 9,   tags: ['salt'],         rarityBoost: 1.1,  biteSpeed: 1.05, desc: 'Salt-water candy. Estuary and pier fish approve.' },
+  { id: 'cutbait', name: 'Cut Bait',      price: 14,  tags: ['predator'],     rarityBoost: 1.25, biteSpeed: 0.95, desc: 'Oily chunks that call in anything with teeth.' },
+  { id: 'glowgrub',name: 'Glow Grub',     price: 18,  tags: ['night', 'deep'],rarityBoost: 1.35, biteSpeed: 1.0,  desc: 'Bioluminescent larvae. Night and deep fish cannot resist.' },
+  { id: 'squid',   name: 'Squid Strip',   price: 22,  tags: ['salt', 'deep'], rarityBoost: 1.45, biteSpeed: 0.9,  desc: 'Tough, chewy, and exactly what grouper dream about.' },
+  { id: 'goldcorn',name: 'Golden Corn',   price: 26,  tags: ['fresh', 'rare'],rarityBoost: 1.6,  biteSpeed: 1.0,  desc: 'Honey-glazed corn. Carp royalty has been summoned with less.' },
+  { id: 'stardust',name: 'Stardust Paste',price: 60,  tags: ['rare', 'night'],rarityBoost: 2.2,  biteSpeed: 0.85, desc: 'Alchemist-grade paste that glitters like fallen stars. Legends notice.' },
 ];
 export const BAIT_BY_ID = Object.fromEntries(BAITS.map((b) => [b.id, b]));
 
+// Lures are permanent unlocks; one equipped at a time.
+export const LURES = [
+  { id: 'none',     name: 'Bare Hook',      price: 0,    rarityBoost: 1.0,  fightCalm: 1.0,  desc: 'Just bait and optimism.' },
+  { id: 'spoon',    name: 'Copper Spoon',   price: 180,  rarityBoost: 1.15, fightCalm: 1.0,  desc: 'Flashes like a fleeing baitfish.' },
+  { id: 'feather',  name: 'Feather Jig',    price: 320,  rarityBoost: 1.25, fightCalm: 1.08, desc: 'Pulses softly; hooked fish surge less.' },
+  { id: 'prism',    name: 'Prism Spinner',  price: 750,  rarityBoost: 1.45, fightCalm: 1.12, desc: 'Throws rainbows. Shiny fish investigate rainbows.' },
+  { id: 'moonmoth', name: 'Moonmoth Fly',   price: 1400, rarityBoost: 1.7,  fightCalm: 1.18, desc: 'Tied from shed moonmoth wings. Night water, mastered.' },
+];
+export const LURE_BY_ID = Object.fromEntries(LURES.map((l) => [l.id, l]));
+
+// Four gear tracks, five tiers each. Stats feed cast/fight math in sim.js.
 export const GEAR = {
   rod: {
-    label: "Rod",
+    name: 'Rod', stat: 'cast power & sweet-spot width',
     tiers: [
-      { name: "Bamboo Rod", price: 0, cast: 1.0, note: "Grandmother's spare. It bends, it believes." },
-      { name: "Willow Rod", price: 120, cast: 1.18, note: "Longer casts reach the deep shelf." },
-      { name: "Carbon Rod", price: 340, cast: 1.38, note: "Feather-light, lightning hook-sets." },
-      { name: "Moonwood Rod", price: 780, cast: 1.62, note: "Carved under a full moon; hums near legends." },
-      { name: "Atlas Rod", price: 1600, cast: 1.9, note: "The rod the festival posters draw." },
+      { name: 'Bamboo Pole', price: 0, power: 1.0, sweet: 0.16 },
+      { name: 'Willow Rod', price: 150, power: 1.12, sweet: 0.19 },
+      { name: 'Graphite Rod', price: 420, power: 1.25, sweet: 0.22 },
+      { name: 'Tideglass Rod', price: 1100, power: 1.4, sweet: 0.26 },
+      { name: 'Atlas Master Rod', price: 2800, power: 1.6, sweet: 0.31 },
     ],
   },
   reel: {
-    label: "Reel & Line",
+    name: 'Reel', stat: 'retrieve speed & burst strength',
     tiers: [
-      { name: "Twine Reel", price: 0, strength: 1.0, note: "Holds, mostly, if you are gentle." },
-      { name: "Brass Reel", price: 110, strength: 1.3, note: "Smoother drag, stronger line." },
-      { name: "Tide Reel", price: 320, strength: 1.65, note: "Built for estuary arguments." },
-      { name: "Storm Reel", price: 720, strength: 2.1, note: "Drag that sings instead of snapping." },
-      { name: "Leviathan Reel", price: 1500, strength: 2.7, note: "Rated for things with their own weather." },
+      { name: 'Wooden Spool', price: 0, speed: 1.0, burst: 1.0 },
+      { name: 'Brass Reel', price: 140, speed: 1.15, burst: 1.1 },
+      { name: 'Ball-Bearing Reel', price: 400, speed: 1.32, burst: 1.22 },
+      { name: 'Silk-Drag Reel', price: 1050, speed: 1.52, burst: 1.38 },
+      { name: 'Chronometer Reel', price: 2600, speed: 1.78, burst: 1.6 },
+    ],
+  },
+  line: {
+    name: 'Line', stat: 'snap threshold & tension forgiveness',
+    tiers: [
+      { name: 'Twine', price: 0, strength: 1.0, forgive: 1.0 },
+      { name: 'Braided Hemp', price: 120, strength: 1.25, forgive: 1.1 },
+      { name: 'Fluorocarbon', price: 380, strength: 1.55, forgive: 1.22 },
+      { name: 'Spider-Silk Line', price: 980, strength: 1.95, forgive: 1.38 },
+      { name: 'Aurora Filament', price: 2400, strength: 2.5, forgive: 1.6 },
     ],
   },
   boat: {
-    label: "Boat",
+    name: 'Boat', stat: 'waters you can reach',
     tiers: [
-      { name: "Old Dock", price: 0, note: "Lantern Lake only, but the lanterns are lovely." },
-      { name: "Reed Skiff", price: 180, note: "Unlocks Reedmouth Estuary." },
-      { name: "Pine Canoe", price: 520, note: "Unlocks Cloudpine Tarn." },
-      { name: "Saltpier Sloop", price: 1100, note: "Unlocks Saltpier Deep and the drop-off." },
+      { name: 'Shore & Rowboat', price: 0, reach: 'Lake and estuary banks' },
+      { name: 'Sturdy Skiff', price: 500, reach: 'High Tarn and Salt Pier' },
+      { name: 'Mangrove Canoe', price: 1300, reach: 'The Mangrove Maze' },
+      { name: 'Reef Runner', price: 3000, reach: 'Aurora Lagoon' },
+      { name: 'Atlas Schooner', price: 6500, reach: 'Everywhere, in style (+10% sale prices)' },
     ],
   },
 };
 
-export const NPCS = [
-  { id: "mira", name: "Mira the Lantern-Keeper", home: "lantern", color: "#ffc95e",
-    line: "Every lantern on this lake is a fish somebody loved. Add yours." },
-  { id: "tobin", name: "Tobin the Ferryman", home: "reedmouth", color: "#7fe0a8",
-    line: "Tide goes out, tide comes in. Fish make up their minds faster." },
-  { id: "sella", name: "Sella of the Pines", home: "cloudpine", color: "#a8d8ff",
-    line: "The tarn keeps what the sky drops. Fish gently." },
-  { id: "captain", name: "Captain Wren", home: "saltpier", color: "#ff9d7a",
-    line: "Past the piles, the chart just says 'here be supper'." },
-];
-
-// Branching quest chain: finish one, choose A or B, and the next promise —
-// and its reward — follows your choice. `kind` is checked by fishing-logic.
-export const QUESTS = [
-  { id: "q-first-light", npc: "mira", title: "First Light",
-    text: "Catch any 3 fish at Lantern Lake before the lanterns dim.",
-    kind: "catchAt", loc: "lantern", count: 3, reward: 60,
-    choice: "Mira asks what the lake should become.",
-    a: { label: "A quiet sanctuary", next: "q-quiet" },
-    b: { label: "A festival ground", next: "q-festival" } },
-  { id: "q-quiet", npc: "mira", title: "Quiet Water",
-    text: "Catch 2 fish at night, any water. Let the dark do the talking.",
-    kind: "catchTime", time: "night", count: 2, reward: 90,
-    choice: "A fog rolls in. Follow it, or wait it out?",
-    a: { label: "Follow the fog", next: "q-fog" },
-    b: { label: "Wait for clear skies", next: "q-clear" } },
-  { id: "q-festival", npc: "mira", title: "Festival Grounds",
-    text: "Sell fish worth 150 coins total. The festival needs funding.",
-    kind: "earn", count: 150, reward: 80,
-    choice: "Spend the goodwill on gear, or on the tournament?",
-    a: { label: "Gear up", next: "q-gear" },
-    b: { label: "Enter the tournament", next: "q-tourney" } },
-  { id: "q-fog", npc: "sella", title: "What Fog Hides",
-    text: "Catch 1 rare-or-better fish in fog or rain.",
-    kind: "rareWeather", count: 1, reward: 180,
-    choice: "Sella offers a map corner. Mountain, or sea?",
-    a: { label: "Mountain map", next: "q-tarn" },
-    b: { label: "Sea chart", next: "q-pier" } },
-  { id: "q-clear", npc: "tobin", title: "Clear Skies, Full Creel",
-    text: "Catch 5 fish in clear weather.",
-    kind: "catchWeather", weather: "clear", count: 5, reward: 120,
-    choice: "Tobin can ferry you one way today.",
-    a: { label: "Up to the tarn", next: "q-tarn" },
-    b: { label: "Out to the pier", next: "q-pier" } },
-  { id: "q-gear", npc: "tobin", title: "Tools of the Trade",
-    text: "Own any tier-2 gear (rod, reel or boat).",
-    kind: "gearTier", count: 2, reward: 100,
-    choice: "Test the new gear where it matters.",
-    a: { label: "Test it in the tarn", next: "q-tarn" },
-    b: { label: "Test it at the pier", next: "q-pier" } },
-  { id: "q-tourney", npc: "captain", title: "The Lantern Cup",
-    text: "Place in a tournament (any finish counts; winning pays more).",
-    kind: "tournament", count: 1, reward: 140,
-    choice: "The cup crowd wants a rematch venue.",
-    a: { label: "Rematch at the tarn", next: "q-tarn" },
-    b: { label: "Rematch at the pier", next: "q-pier" } },
-  { id: "q-tarn", npc: "sella", title: "Above the Clouds",
-    text: "Catch 3 fish at Cloudpine Tarn (needs the Pine Canoe).",
-    kind: "catchAt", loc: "cloudpine", count: 3, reward: 220,
-    choice: "One last promise before the festival.",
-    a: { label: "Hunt a legend", next: "q-legend" },
-    b: { label: "Fill the atlas", next: "q-atlas" } },
-  { id: "q-pier", npc: "captain", title: "Past the Piles",
-    text: "Catch 3 fish at Saltpier Deep (needs the Sloop).",
-    kind: "catchAt", loc: "saltpier", count: 3, reward: 220,
-    choice: "One last promise before the festival.",
-    a: { label: "Hunt a legend", next: "q-legend" },
-    b: { label: "Fill the atlas", next: "q-atlas" } },
-  { id: "q-legend", npc: "mira", title: "The Old Ones",
-    text: "Catch 1 epic-or-better fish. Conditions are everything.",
-    kind: "epic", count: 1, reward: 400,
-    choice: "The atlas is nearly written.",
-    a: { label: "Write the last page", next: "q-atlas" },
-    b: { label: "Write it twice", next: "q-atlas" } },
-  { id: "q-atlas", npc: "mira", title: "The Moonwater Atlas",
-    text: "Discover 20 species in your journal.",
-    kind: "discover", count: 20, reward: 500,
-    choice: "The festival lanterns are lit. The water is yours.",
-    a: { label: "Keep fishing", next: null },
-    b: { label: "Keep fishing", next: null } },
-];
-export const QUEST_BY_ID = Object.fromEntries(QUESTS.map((q) => [q.id, q]));
-
-export const RIVALS = [
-  { name: "Pell", skill: 0.55, color: "#7fe0a8" },
-  { name: "Odra", skill: 0.7, color: "#6fc3ff" },
-  { name: "Fenwick", skill: 0.85, color: "#d59bff" },
-  { name: "Old June", skill: 1.0, color: "#ffc95e" },
-];
-
-export const TOURNAMENT = {
-  name: "The Lantern Cup",
-  entryFee: 40,
-  seconds: 100,
-  prizes: [320, 170, 90, 45, 0],
-};
-
-export const FESTIVAL = {
-  day: 7,
-  grades: [
-    { grade: "S", coins: 2600, title: "Atlas Legend" },
-    { grade: "A", coins: 1800, title: "Festival Champion" },
-    { grade: "B", coins: 1100, title: "Respected Angler" },
-    { grade: "C", coins: 550, title: "Lantern Friend" },
-    { grade: "D", coins: 0, title: "Still Learning the Water" },
-  ],
-};
-
-export const TUTORIAL_STEPS = [
-  { id: "aim", text: "Move the mouse to aim your cast." },
-  { id: "charge", text: "Hold SPACE (or mouse) to charge power, release to cast." },
-  { id: "depth", text: "Press Q / E to choose shallow, mid or deep water." },
-  { id: "wait", text: "Watch the bobber. Small dips are nibbles — do not hook yet!" },
-  { id: "hook", text: "When it PLUNGES with a splash, press SPACE fast. Perfect timing pays." },
-  { id: "reel", text: "Hold SPACE to reel. Ease off when tension runs red; steer with A / D." },
-  { id: "sell", text: "Press S for the shop: sell your creel, buy bait and gear." },
-  { id: "travel", text: "Press T to travel, J for your journal, H for help. Good fishing!" },
-];
-
-export const HELP_LINES = [
-  ["Aim", "Mouse, or ← → arrow keys"],
-  ["Cast", "Hold + release SPACE / mouse / touch"],
-  ["Depth", "Q shallower · E deeper (mouse wheel works too)"],
-  ["Bait", "1–6 pick bait · B cycles"],
-  ["Hook", "SPACE / click the instant the bobber plunges"],
-  ["Reel", "Hold SPACE; release during a SURGE; A / D steer a zigzag"],
-  ["Travel", "T — four waters, unlocked by better boats"],
-  ["Shop", "S — sell the creel, buy bait, rods, reels, boats"],
-  ["Journal", "J — atlas of 48 species, silhouettes until found"],
-  ["Quests", "K — promises from Mira, Tobin, Sella and Captain Wren"],
-  ["Tournament", "U — the Lantern Cup: 100 seconds, heaviest creel wins"],
-  ["Rest", "N — end the day, tally the ledger, sleep"],
-  ["Pause / Mute", "P pauses · M mutes the synthesized sound"],
-  ["Reading water", "Time, weather, season, depth and bait all change the odds"],
-  ["Legends", "Each legendary fish wants one exact mood of sky. Check the journal hints"],
+// Depth bands the cast power chooses between.
+export const DEPTHS = [
+  { id: 'shallow', name: 'Shallows', hint: 'small, quick, surface feeders' },
+  { id: 'mid', name: 'Mid-water', hint: 'the busy middle of the food chain' },
+  { id: 'deep', name: 'The Deep', hint: 'slow bites, heavy consequences' },
 ];
